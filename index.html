@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cartes mémoire : grammaire et temps (A1-C2)</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#e9eef5;--ink:#14213d;--muted:#5a6882;--card:#ffffff;--edge:#f2b705;--ok:#1f8a5b;--ko:#c2413b;--line:#c9d3e2;--btn:#14213d;--btntxt:#ffffff}
+:root:not([data-theme="light"]){color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1626;--ink:#e8edf7;--muted:#9aa7c0;--card:#1a2338;--edge:#f2b705;--ok:#4cc38a;--ko:#f07a73;--line:#2c3a57;--btn:#e8edf7;--btntxt:#0f1626}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1626;--ink:#e8edf7;--muted:#9aa7c0;--card:#1a2338;--edge:#f2b705;--ok:#4cc38a;--ko:#f07a73;--line:#2c3a57;--btn:#e8edf7;--btntxt:#0f1626}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Avenir Next","Trebuchet MS","Segoe UI",sans-serif;line-height:1.5}
+main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.35rem;margin:0 0 4px;font-weight:700}
+.sub{color:var(--muted);margin:0 0 16px;font-size:.95rem}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+select{flex:1;min-width:180px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:1rem}
+.count{color:var(--muted);font-size:.9rem}
+.track{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:16px}
+.fill{height:100%;width:0;background:var(--edge);transition:width .25s}
+.card{width:100%;min-height:230px;background:var(--card);border:1px solid var(--line);border-left:8px solid var(--edge);border-radius:6px;padding:24px 22px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;text-align:left;color:var(--ink);font:inherit}
+.card:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(--edge);outline-offset:2px}
+.tag{color:var(--muted);font-size:.85rem;margin-bottom:10px}
+.q{font-size:1.45rem;font-weight:600}
+.a{font-size:1.45rem;font-weight:700;color:var(--ok)}
+.note{margin-top:12px;color:var(--muted);font-size:1rem}
+.pron{margin-top:10px;font-size:1.05rem}
+.hint{color:var(--muted);font-size:.85rem;margin-top:14px}
+.row{display:flex;gap:10px;margin-top:14px}
+.row button{flex:1}
+button.b{padding:13px 14px;border-radius:8px;border:2px solid var(--btn);background:var(--btn);color:var(--btntxt);font-size:1rem;font-weight:600;cursor:pointer}
+button.b.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button.b.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+button.b.ko{background:var(--ko);border-color:var(--ko);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+.res{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:24px 22px}
+.res h2{margin:0 0 8px;font-size:1.3rem}
+.score{font-size:2.2rem;font-weight:700}
+ul.miss{padding-left:18px;margin:12px 0;color:var(--muted)}
+.hide{display:none}
+@media (prefers-reduced-motion:reduce){.fill{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Grammaire et temps de l’anglais</h1>
+<p class="sub">Niveaux A1-A2, B1-B2 et C1-C2 : choisissez un paquet, lisez la carte, répondez dans votre tête, retournez-la, puis notez-vous.</p>
+
+<div class="bar">
+<select id="deck" aria-label="Choisir un paquet"></select>
+<span class="count" id="count"></span>
+</div>
+<div class="track" aria-hidden="true"><div class="fill" id="fill"></div></div>
+
+<div id="study">
+<button class="card" id="card" type="button" aria-live="polite"></button>
+<div class="row">
+<button class="b ghost" id="flip" type="button">Retourner</button>
+</div>
+<div class="row hide" id="grade">
+<button class="b ko" id="miss" type="button">À revoir</button>
+<button class="b ok" id="hit" type="button">Je savais</button>
+</div>
+<div class="row hide" id="audiorow">
+<button class="b ghost" id="say" type="button">Écouter</button>
+<button class="b ghost" id="slow" type="button">Écouter lentement</button>
+</div>
+<p class="hint">Prononciation approximative : eu = e muet ou son neutre, z = th de the, ou = oi de oui, ch = comme dans chat. Les tirets séparent les syllabes.</p>
+</div>
+
+<div id="done" class="res hide">
+<h2>Série terminée</h2>
+<div class="score" id="score"></div>
+<div id="misslist"></div>
+<div class="row">
+<button class="b" id="again" type="button">Revoir les cartes ratées</button>
+<button class="b ghost" id="restart" type="button">Tout recommencer</button>
+</div>
+</div>
+</main>
+
+<script>
+var DECKS = {
+"Le verbe être et avoir (to be, have)": [
+["Je suis étudiant.","I am a student.","I am se contracte en I’m."],
+["Elle n’est pas ici.","She is not here.","Forme courte : She isn’t here."],
+["Es-tu fatigué ?","Are you tired?","Question : on inverse le verbe be et le sujet."],
+["Il a 10 ans.","He is 10 years old.","L’âge se dit avec be, jamais avec have."],
+["Nous avons deux chats.","We have two cats.","Aussi possible : We’ve got two cats."],
+["Ils ne sont pas à la maison.","They are not at home.","They aren’t at home."],
+["Tu es en retard.","You are late.","You are se contracte en You’re."],
+["Est-ce qu’il est médecin ?","Is he a doctor?","Devant un métier, on met a ou an."],
+["Je ne suis pas prêt.","I am not ready.","Pas de « amn’t » : on dit I’m not."],
+["Nous sommes amis.","We are friends.","We are se contracte en We’re."],
+["Elle a un frère.","She has a brother.","have devient has à la 3e personne du singulier."],
+["Avez-vous une voiture ?","Do you have a car?","Aussi possible : Have you got a car?"],
+["Je n’ai pas faim.","I am not hungry.","Faim et soif se disent avec be : I’m hungry, I’m thirsty."],
+["Où sont mes clés ?","Where are my keys?","Mot interrogatif + are + sujet."]
+],
+"Présent simple": [
+["Elle ___ (work) à Paris.","works","3e personne du singulier : on ajoute -s."],
+["Il ___ (go) à l’école.","goes","Verbes en -o, -ch, -sh, -s, -x : on ajoute -es."],
+["Elle étudie l’anglais.","She studies English.","Consonne + y devient -ies."],
+["Tu parles anglais ?","Do you speak English?","Question : Do/Does + sujet + verbe de base."],
+["Je n’aime pas le café.","I don’t like coffee.","Négation : don’t + verbe de base."],
+["Il n’aime pas le thé.","He doesn’t like tea.","Après doesn’t, le verbe ne prend pas de -s."],
+["Nous habitons à Lyon.","We live in Lyon.","Pas de -s avec I, you, we, they."],
+["Il regarde la télé le soir.","He watches TV in the evening.","Verbes en -ch : on ajoute -es."],
+["À quelle heure commences-tu ?","What time do you start?","What time + do + sujet + verbe de base."],
+["Elle ne travaille pas le dimanche.","She doesn’t work on Sundays.","doesn’t + verbe de base, sans -s."],
+["Est-ce qu’elle aime la musique ?","Does she like music?","Does + sujet + verbe de base."],
+["Les enfants jouent dehors.","The children play outside.","children est un pluriel : pas de -s au verbe."],
+["Je me lève à 7 heures tous les jours.","I get up at 7 every day.","Le présent simple décrit les habitudes."],
+["Elle ___ (fly) à New York chaque mois.","flies","Consonne + y devient -ies."]
+],
+"Présent continu (be + -ing)": [
+["Je mange maintenant.","I am eating now.","Action en cours : be + verbe en -ing."],
+["Ils ne dorment pas.","They aren’t sleeping.","They are not sleeping."],
+["Que fais-tu ?","What are you doing?","Mot interrogatif + are + sujet + -ing."],
+["Il court.","He is running.","Verbe court en consonne : on double la consonne (run, running)."],
+["Elle ___ (watch) la télé en ce moment.","is watching","« En ce moment » appelle le présent continu."],
+["Il pleut.","It is raining.","Météo en cours : présent continu."],
+["Nous apprenons l’anglais.","We are learning English.","We are se contracte en We’re."],
+["Est-ce que tu écoutes ?","Are you listening?","Question : be passe devant le sujet."],
+["Elle ne lit pas.","She isn’t reading.","She is not reading."],
+["Je ___ (write) un e-mail.","am writing","On enlève le e final avant -ing."],
+["Il s’assoit.","He is sitting.","sit devient sitting : consonne doublée."],
+["Ils prennent le bus aujourd’hui.","They are taking the bus today.","Le présent continu convient à une situation temporaire."],
+["Que cherches-tu ?","What are you looking for?","La préposition reste à la fin de la phrase."]
+],
+"Prétérit (past simple)": [
+["Hier, j’ai regardé un film.","Yesterday I watched a film.","Verbes réguliers : verbe + -ed."],
+["Elle est allée au marché.","She went to the market.","go devient went (verbe irrégulier)."],
+["Nous n’avons pas mangé.","We didn’t eat.","Négation : didn’t + verbe de base."],
+["Es-tu allé à Londres ?","Did you go to London?","Question : Did + sujet + verbe de base."],
+["Il a acheté un livre.","He bought a book.","buy devient bought."],
+["Ils étaient contents.","They were happy.","Passé de be : was (I, he, she, it) et were (autres)."],
+["Elle a joué au tennis.","She played tennis.","play devient played."],
+["Il a étudié hier soir.","He studied last night.","Consonne + y devient -ied."],
+["J’ai vu un film.","I saw a film.","see devient saw."],
+["Nous avons pris un taxi.","We took a taxi.","take devient took."],
+["Tu n’as pas appelé.","You didn’t call.","didn’t + verbe de base, donc pas de -ed."],
+["Où es-tu allé ?","Where did you go?","Mot interrogatif + did + sujet + verbe de base."],
+["Il a fait un gâteau.","He made a cake.","make devient made."],
+["Je n’étais pas à la maison.","I wasn’t at home.","wasn’t = was not."],
+["Ils sont venus hier.","They came yesterday.","come devient came."]
+],
+"Futur (will, going to)": [
+["Demain, il pleuvra.","It will rain tomorrow.","will + verbe de base : prédiction ou décision sur le moment."],
+["Je vais appeler ma mère (c’est prévu).","I’m going to call my mother.","going to : projet déjà décidé."],
+["Nous ne serons pas en retard.","We won’t be late.","won’t = will not."],
+["Elle va visiter Rome l’an prochain.","She is going to visit Rome next year.","be + going to + verbe de base."],
+["Je t’appellerai demain.","I will call you tomorrow.","I will se contracte en I’ll."],
+["Il va pleuvoir (le ciel est noir).","It is going to rain.","going to : on voit déjà un signe."],
+["Est-ce que tu viendras ?","Will you come?","Question : will passe devant le sujet."],
+["Ils vont se marier.","They are going to get married.","get married : se marier."],
+["Je ne vais pas manger.","I’m not going to eat.","Négation : be + not + going to."],
+["Je prends un thé (décision sur le moment).","I’ll have tea.","will pour une décision prise à l’instant."],
+["Quand partirez-vous ?","When will you leave?","Mot interrogatif + will + sujet + verbe."],
+["Nous allons jouer au foot ce soir.","We are going to play football tonight.","Projet prévu pour ce soir."]
+],
+"Modaux et bases (can, must, there is)": [
+["Je peux nager.","I can swim.","can + verbe de base, sans to et sans -s."],
+["Peux-tu m’aider ?","Can you help me?","Question : can passe devant le sujet."],
+["Tu dois partir.","You must go.","must + verbe de base : obligation."],
+["Il y a un chat.","There is a cat.","Singulier : there is."],
+["Il y a deux chats.","There are two cats.","Pluriel : there are."],
+["Un enfant, deux ___","children","Pluriel irrégulier : child devient children."],
+["Il ne peut pas venir.","He can’t come.","can’t = cannot : pas de -s avec he."],
+["Elle sait conduire.","She can drive.","can exprime aussi la capacité."],
+["Tu ne dois pas fumer ici.","You mustn’t smoke here.","mustn’t : interdiction."],
+["Il y a de l’eau dans le verre.","There is some water in the glass.","water est indénombrable : there is."],
+["Y a-t-il une banque près d’ici ?","Is there a bank near here?","Question : is passe devant there."],
+["Il n’y a pas de lait.","There isn’t any milk.","Négation : any à la place de some."],
+["Un homme, deux ___","men","Pluriel irrégulier : man devient men."],
+["Une souris, deux ___","mice","Pluriel irrégulier : mouse devient mice."],
+["Une boîte, deux ___","boxes","Mots en -x, -s, -ch, -sh : on ajoute -es."],
+["Pourriez-vous m’aider ?","Could you help me?","could est plus poli que can."]
+],
+"Articles (a, an, the)": [
+["Un livre","a book","a devant un son consonne."],
+["Une pomme","an apple","an devant un son voyelle."],
+["Un œuf","an egg","egg commence par une voyelle : an."],
+["Une heure","an hour","Le h est muet : on dit an, comme devant une voyelle."],
+["Une université","a university","Le mot commence par le son « you » : on dit a."],
+["Le soleil est chaud.","The sun is hot.","the devant un nom précis ou unique."],
+["J’aime la musique (en général).","I like music.","Pas d’article pour une généralité."],
+["Nous allons à l’école.","We go to school.","Pas d’article pour l’usage habituel : school, work, bed."],
+["Il joue de la guitare.","He plays the guitar.","the avec un instrument de musique."],
+["Je vois un chat. Le chat est noir.","I see a cat. The cat is black.","a à la première mention, the ensuite."]
+],
+"Prépositions (in, on, at...)": [
+["Le livre est sur la table.","The book is on the table.","on : sur une surface."],
+["Le chat est sous le lit.","The cat is under the bed.","under : sous."],
+["Il habite à Paris.","He lives in Paris.","in devant une ville, un pays."],
+["Je suis à la gare.","I am at the station.","at : un point précis."],
+["Le cours commence à 9 heures.","The class starts at 9 o’clock.","at + heure."],
+["Mon anniversaire est en mai.","My birthday is in May.","in + mois, année, saison."],
+["Nous allons au cinéma samedi.","We go to the cinema on Saturday.","on + jour de la semaine."],
+["Elle est devant la banque.","She is in front of the bank.","in front of : devant."],
+["La banque est entre la poste et l’école.","The bank is between the post office and the school.","between : entre deux éléments."],
+["Je travaille de 9 heures à 17 heures.","I work from 9 to 5.","from ... to : de ... à."],
+["Il est à côté du parc.","He is next to the park.","next to : à côté de."],
+["Il pleut en hiver.","It rains in winter.","in + saison."]
+],
+"Comparatifs et superlatifs": [
+["Mon frère est plus grand que moi.","My brother is taller than me.","Adjectif court : -er + than."],
+["Cette voiture est plus chère.","This car is more expensive.","Adjectif long : more + adjectif."],
+["Il est le plus grand de la classe.","He is the tallest in the class.","Superlatif court : the + -est."],
+["C’est le film le plus intéressant.","It is the most interesting film.","Superlatif long : the most + adjectif."],
+["Elle est aussi grande que lui.","She is as tall as him.","as ... as : aussi ... que."],
+["Mon sac est plus lourd que le tien.","My bag is heavier than yours.","Consonne + y devient -ier."],
+["Il fait plus chaud qu’hier.","It is hotter than yesterday.","hot : on double la consonne (hotter)."],
+["Ce sac est moins cher.","This bag is less expensive.","less + adjectif : moins."],
+["Bon, comparatif : « meilleur ».","better","Irrégulier : good, better, best."],
+["Mauvais, comparatif : « pire ».","worse","Irrégulier : bad, worse, worst."]
+],
+"Pronoms et possessifs": [
+["Il me voit.","He sees me.","me : pronom complément de I."],
+["Nous les aimons.","We love them.","them : complément de they."],
+["C’est mon livre.","It is my book.","my : adjectif possessif de I."],
+["Ce sac est à elle.","This bag is hers.","hers : pronom possessif, sans nom derrière."],
+["Voici notre maison.","This is our house.","our : adjectif possessif de we."],
+["Le chien mange son os.","The dog eats its bone.","its (sans apostrophe) : possessif de it."],
+["Donne-le-moi.","Give it to me.","Le pronom it se place avant to me."],
+["Ce stylo est à toi.","This pen is yours.","yours : pronom possessif de you."],
+["Elle se regarde.","She looks at herself.","herself : pronom réfléchi."],
+["Voici Tom et sa femme.","This is Tom and his wife.","his : possessif de he."],
+["Il est son ami (à elle).","He is her friend.","her : possessif de she."]
+],
+"Questions (who, what, where...)": [
+["Qui est-ce ?","Who is it?","who : qui."],
+["Qu’est-ce que c’est ?","What is this?","what : quoi, que."],
+["Où habites-tu ?","Where do you live?","where + do + sujet + verbe."],
+["Quand part-il ?","When does he leave?","does + verbe de base, sans -s."],
+["Pourquoi pleures-tu ?","Why are you crying?","why : pourquoi."],
+["Comment vas-tu ?","How are you?","how : comment."],
+["Combien ça coûte ?","How much is it?","how much : prix ou quantité indénombrable."],
+["Quel âge as-tu ?","How old are you?","On dit « comment vieux » : How old."],
+["À qui est ce sac ?","Whose bag is this?","whose : à qui, de qui."],
+["Quel jour sommes-nous ?","What day is it?","what + nom : quel."],
+["Combien de frères as-tu ?","How many brothers do you have?","how many + pluriel dénombrable."],
+["Quelle est ta couleur préférée ?","What is your favourite colour?","favourite : préféré."]
+],
+"Quantité (some, any, much, many)": [
+["J’ai des amis.","I have some friends.","some dans une phrase affirmative."],
+["Je n’ai pas d’amis.","I don’t have any friends.","any dans une négation."],
+["As-tu du lait ?","Do you have any milk?","any dans une question."],
+["Voulez-vous du thé ?","Would you like some tea?","some reste dans une offre."],
+["Il y a beaucoup de gens.","There are many people.","many + pluriel dénombrable."],
+["Je n’ai pas beaucoup d’argent.","I don’t have much money.","much + indénombrable, surtout en négation."],
+["Combien d’eau ?","How much water?","water est indénombrable : how much."],
+["Un peu de sucre","a little sugar","a little + indénombrable."],
+["Quelques amis","a few friends","a few + pluriel dénombrable."],
+["Il y a beaucoup de lait.","There is a lot of milk.","a lot of : beaucoup, en phrase affirmative."],
+["Je n’ai pas de temps.","I have no time.","no + nom : aucun, pas de."]
+],
+"B1-B2 : Present perfect": [
+["J’ai déjà mangé.","I have already eaten.","have + participe passé ; already entre les deux."],
+["Elle n’est jamais allée à Rome.","She has never been to Rome.","been : participe passé de be, pour une expérience."],
+["Je vis ici depuis 2020.","I have lived here since 2020.","since + point de départ."],
+["Il travaille ici depuis trois ans.","He has worked here for three years.","for + durée."],
+["As-tu déjà vu ce film ?","Have you ever seen this film?","ever dans une question : déjà, un jour."],
+["Je viens de finir.","I have just finished.","just entre have et le participe : à l’instant."],
+["Je n’ai pas encore fini.","I haven’t finished yet.","yet en fin de phrase négative ou interrogative."],
+["Je l’ai vu hier.","I saw him yesterday.","Moment précis (hier) : past simple, pas de present perfect."],
+["Il a perdu ses clés (il ne les a toujours pas).","He has lost his keys.","Present perfect : le résultat compte maintenant."]
+],
+"B1-B2 : Conditionnels": [
+["Si tu chauffes la glace, elle fond.","If you heat ice, it melts.","Type 0 : vérité générale, présent + présent."],
+["S’il pleut, je resterai à la maison.","If it rains, I will stay at home.","Type 1 : if + présent, will + base."],
+["Si j’avais de l’argent, j’achèterais une voiture.","If I had money, I would buy a car.","Type 2 : if + prétérit, would + base."],
+["Si j’étais toi, je partirais.","If I were you, I would leave.","were pour tous les sujets après if."],
+["Si tu avais étudié, tu aurais réussi.","If you had studied, you would have passed.","Type 3 : if + had + participe, would have + participe."],
+["Je viendrai, sauf s’il pleut.","I will come unless it rains.","unless = if not."],
+["Je voudrais un café, s’il vous plaît.","I would like a coffee, please.","would like : demande polie."],
+["Si seulement j’avais plus de temps !","I wish I had more time.","wish + prétérit : regret au présent."],
+["Que ferais-tu si tu gagnais ?","What would you do if you won?","would + sujet + base dans la question."]
+],
+"B1-B2 : Passif": [
+["Le livre est écrit par un auteur célèbre.","The book is written by a famous author.","Présent : be + participe passé."],
+["La maison a été construite en 1990.","The house was built in 1990.","Passé : was/were + participe passé."],
+["Le courrier sera livré demain.","The mail will be delivered tomorrow.","Futur : will be + participe passé."],
+["Ces voitures sont fabriquées en Allemagne.","These cars are made in Germany.","made : participe passé de make."],
+["Mon vélo a été volé.","My bike has been stolen.","Present perfect : has/have been + participe."],
+["On parle anglais ici.","English is spoken here.","Le « on » français devient souvent un passif."],
+["La fenêtre est en train d’être réparée.","The window is being repaired.","Passif continu : is/are being + participe."],
+["Ils ont été invités à la fête.","They were invited to the party.","were + participe : ils ont été."],
+["Le voleur a été arrêté.","The thief was arrested.","Passif : was + participe passé."]
+],
+"B1-B2 : Gérondif ou infinitif": [
+["J’aime nager.","I like swimming.","like accepte -ing ou to (I like to swim)."],
+["J’ai décidé de partir.","I decided to leave.","decide + to + base."],
+["Il a arrêté de fumer.","He stopped smoking.","stop + -ing : arrêter une action."],
+["Elle s’est arrêtée pour boire.","She stopped to drink.","stop + to : s’arrêter dans le but de."],
+["Je suis fatigué d’attendre.","I am tired of waiting.","Après une préposition : verbe en -ing."],
+["Elle veut que je vienne.","She wants me to come.","want + personne + to + base."],
+["Il m’a fait attendre.","He made me wait.","make + personne + base, sans to."],
+["J’ai oublié de fermer la porte à clé.","I forgot to lock the door.","forget + to : oublier de faire."],
+["Je me souviens d’avoir rencontré Tom.","I remember meeting Tom.","remember + -ing : se souvenir d’une action passée."]
+],
+"B1-B2 : Modaux": [
+["Tu devrais te reposer.","You should rest.","should : conseil."],
+["Elle sera peut-être en retard.","She might be late.","might : possibilité faible."],
+["Je dois partir tôt demain.","I have to leave early tomorrow.","have to : obligation qui vient de l’extérieur."],
+["Tu n’es pas obligé de venir.","You don’t have to come.","don’t have to : pas obligé (≠ mustn’t, interdit)."],
+["Il doit être fatigué.","He must be tired.","must : déduction forte."],
+["Elle ne peut pas être chez elle.","She can’t be at home.","can’t be : impossible, d’après les indices."],
+["Tu aurais dû m’appeler.","You should have called me.","should have + participe : reproche, regret."],
+["Pourriez-vous ouvrir la fenêtre ?","Could you open the window?","could : demande polie."],
+["Avant, je jouais au foot.","I used to play football.","used to + base : habitude passée."]
+],
+"B1-B2 : Relatives et connecteurs": [
+["L’homme qui habite ici est médecin.","The man who lives here is a doctor.","who : pour une personne."],
+["Le livre que j’ai lu est bon.","The book which I read is good.","which (ou that) : pour une chose."],
+["La femme dont le fils est médecin","The woman whose son is a doctor","whose : dont, possession."],
+["Bien qu’il soit fatigué, il travaille.","Although he is tired, he works.","although + sujet + verbe."],
+["Malgré la pluie, nous sommes sortis.","Despite the rain, we went out.","despite + nom ou -ing."],
+["Je suis resté parce qu’il pleuvait.","I stayed because it was raining.","because + sujet + verbe."],
+["À cause du bruit, je n’ai pas dormi.","Because of the noise, I didn’t sleep.","because of + nom."],
+["Il est fatigué ; pourtant il travaille.","He is tired; however, he works.","however : pourtant, en tête de proposition."],
+["Il travaille pour réussir.","He works in order to succeed.","in order to + base : dans le but de."]
+],
+"C1-C2 : Inversion et emphase": [
+["Jamais je n’ai vu une telle vue.","Never have I seen such a view.","Never en tête de phrase : auxiliaire avant le sujet."],
+["À peine était-il arrivé qu’il s’est mis à pleuvoir.","Hardly had he arrived when it started to rain.","Hardly had + sujet + participe + when."],
+["Ce n’est qu’alors que j’ai compris.","Only then did I understand.","Only + adverbe en tête : inversion avec did."],
+["Non seulement il ment, mais il vole.","Not only does he lie, but he also steals.","Not only + auxiliaire + sujet."],
+["En aucun cas vous ne devez partir.","Under no circumstances must you leave.","Under no circumstances : inversion obligatoire."],
+["Si j’avais su, je serais venu.","Had I known, I would have come.","Had I known = If I had known (style soutenu)."],
+["C’est Tom qui a cassé la vitre.","It was Tom who broke the window.","Phrase clivée : It was + élément mis en valeur + who."],
+["Ce dont j’ai besoin, c’est de repos.","What I need is rest.","What + sujet + verbe + is : mise en relief."],
+["Rarement voit-on un tel talent.","Rarely do we see such talent.","Rarely en tête : do + sujet + verbe."]
+],
+"C1-C2 : Subjonctif et irréel": [
+["Il est essentiel qu’il soit à l’heure.","It is essential that he be on time.","Subjonctif : base verbale (be) après essential that."],
+["J’exige qu’elle parte.","I insist that she leave.","insist that + base, sans -s."],
+["Je préférerais que tu ne dises rien.","I’d rather you didn’t say anything.","would rather + sujet + prétérit."],
+["Il est temps que nous partions.","It’s time we left.","It’s time + sujet + prétérit."],
+["Il agit comme s’il savait tout.","He acts as if he knew everything.","as if + prétérit : situation irréelle."],
+["Si seulement j’avais su !","If only I had known!","If only + had + participe : regret."],
+["Quoi qu’il arrive, je resterai.","Whatever happens, I will stay.","whatever : quoi que."],
+["Où que tu ailles, je te suivrai.","Wherever you go, I will follow you.","wherever : où que."],
+["Le plus tôt sera le mieux.","The sooner, the better.","the + comparatif, the + comparatif : plus... plus."]
+],
+"C1-C2 : Expressions idiomatiques": [
+["Ça coûte une fortune.","It costs an arm and a leg.","Littéralement : un bras et une jambe."],
+["Il pleut des cordes.","It is raining cats and dogs.","Littéralement : il pleut des chats et des chiens."],
+["Rompre la glace.","Break the ice.","Se dit pour détendre une première rencontre."],
+["Ce n’est pas mon truc.","It’s not my cup of tea.","Littéralement : pas ma tasse de thé."],
+["Je ne me sens pas très bien.","I’m feeling under the weather.","Un peu malade, patraque."],
+["Très rarement.","Once in a blue moon.","Littéralement : une fois dans une lune bleue."],
+["Faire d’une pierre deux coups.","Kill two birds with one stone.","Littéralement : tuer deux oiseaux avec une pierre."],
+["Ce n’est pas la fin du monde.","It’s not the end of the world.","Pour relativiser un problème."],
+["Tout est bien qui finit bien.","All’s well that ends well.","Proverbe très courant."]
+],
+"C1-C2 : Mots qu’on confond": [
+["L’inflation augmente.","Inflation is rising.","rise : intransitif, sans complément d’objet."],
+["Il a augmenté les prix.","He raised the prices.","raise : transitif, avec un complément."],
+["Une solution économique (qui fait économiser)","an economical solution","economical : qui économise ; economic : lié à l’économie."],
+["La météo influence mon humeur.","The weather affects my mood.","affect : verbe. effect : nom."],
+["Cela a un grand effet sur moi.","It has a great effect on me.","effect : nom, après great, big, no."],
+["Je m’allonge sur le canapé.","I lie on the sofa.","lie (lay, lain) : être allongé, intransitif."],
+["Pose le livre sur la table.","Lay the book on the table.","lay (laid, laid) : poser, transitif."],
+["Peux-tu me prêter un stylo ?","Can you lend me a pen?","lend : prêter, donner temporairement."],
+["Puis-je emprunter ton stylo ?","Can I borrow your pen?","borrow : emprunter, recevoir temporairement."]
+],
+"C1-C2 : Discours rapporté et questions indirectes": [
+["Il a dit qu’il viendrait.","He said (that) he would come.","will devient would dans le discours rapporté."],
+["Elle m’a demandé où j’habitais.","She asked me where I lived.","Pas de do : ordre sujet + verbe, temps reculé."],
+["Il m’a demandé si j’avais faim.","He asked me if I was hungry.","if ou whether pour une question oui/non."],
+["Elle m’a dit de partir.","She told me to leave.","tell + personne + to + base."],
+["Savez-vous où est la gare ?","Do you know where the station is?","Question indirecte : sujet avant le verbe."],
+["Je me demande pourquoi il est parti.","I wonder why he left.","wonder + mot interrogatif + ordre affirmatif."],
+["On dit qu’il est riche.","He is said to be rich.","Passif impersonnel : is said to + base."],
+["Je me suis fait couper les cheveux.","I had my hair cut.","have + objet + participe : faire faire."],
+["Il a admis avoir menti.","He admitted lying.","admit + -ing."]
+]
+};
+var PRON = {
+"I am a student.":"aï am eu stiou-deunt","She is not here.":"chi iz notte hir","Are you tired?":"ar iou taïeurd","He is 10 years old.":"hi iz tèn yirz ôld","We have two cats.":"oui hav tou kats","They are not at home.":"zéï ar notte at hôm","You are late.":"iou ar léït","Is he a doctor?":"iz hi eu doc-teur","I am not ready.":"aï am notte rèdi","We are friends.":"oui ar frèndz","She has a brother.":"chi haz eu breu-zeur","Do you have a car?":"dou iou hav eu car","I am not hungry.":"aï am notte heun-gri","Where are my keys?":"wère ar maï kiz",
+"works":"weurks","goes":"gôz","She studies English.":"chi steu-diz in-glich","Do you speak English?":"dou iou spik in-glich","I don’t like coffee.":"aï dônt laïk co-fi","He doesn’t like tea.":"hi deu-zent laïk ti","We live in Lyon.":"oui liv in li-on","He watches TV in the evening.":"hi wo-tchiz ti-vi in zi iv-ning","What time do you start?":"wot taïm dou iou start","She doesn’t work on Sundays.":"chi deu-zent weurk on seun-déz","Does she like music?":"deuz chi laïk miou-zik","The children play outside.":"zeu tchil-dren pléï aôut-saïd","I get up at 7 every day.":"aï guèt eup at sè-ven èvri déï","flies":"flaïz",
+"I am eating now.":"aï am i-ting naô","They aren’t sleeping.":"zéï arnt sli-ping","What are you doing?":"wot ar iou dou-ing","He is running.":"hi iz reu-ning","is watching":"iz wo-tching","It is raining.":"it iz réï-ning","We are learning English.":"oui ar leur-ning in-glich","Are you listening?":"ar iou li-seu-ning","She isn’t reading.":"chi iz-ent ri-ding","am writing":"am raï-ting","He is sitting.":"hi iz si-ting","They are taking the bus today.":"zéï ar téï-king zeu beus teu-déï","What are you looking for?":"wot ar iou lou-king for",
+"Yesterday I watched a film.":"yès-teur-déï aï wotcht eu film","She went to the market.":"chi wènt tou zeu mar-kit","We didn’t eat.":"oui di-dent it","Did you go to London?":"did iou gô tou leun-deun","He bought a book.":"hi bôt eu bouk","They were happy.":"zéï weur ha-pi","She played tennis.":"chi pléïd tè-nis","He studied last night.":"hi steu-did last naït","I saw a film.":"aï so eu film","We took a taxi.":"oui touk eu tak-si","You didn’t call.":"iou di-dent col","Where did you go?":"wère did iou gô","He made a cake.":"hi méïd eu kéïk","I wasn’t at home.":"aï wo-zent at hôm","They came yesterday.":"zéï kéïm yès-teur-déï",
+"It will rain tomorrow.":"it wil réïn teu-mo-rô","I’m going to call my mother.":"aïm gô-ing tou col maï meu-zeur","We won’t be late.":"oui wônt bi léït","She is going to visit Rome next year.":"chi iz gô-ing tou vi-zit rôm nèkst yir","I will call you tomorrow.":"aï wil col iou teu-mo-rô","It is going to rain.":"it iz gô-ing tou réïn","Will you come?":"wil iou keum","They are going to get married.":"zéï ar gô-ing tou guèt ma-rid","I’m not going to eat.":"aïm notte gô-ing tou it","I’ll have tea.":"aïl hav ti","When will you leave?":"wèn wil iou liv","We are going to play football tonight.":"oui ar gô-ing tou pléï fout-bol teu-naït",
+"I can swim.":"aï kan souim","Can you help me?":"kan iou hèlp mi","You must go.":"iou meust gô","There is a cat.":"zère iz eu kat","There are two cats.":"zère ar tou kats","children":"tchil-dren","He can’t come.":"hi kant keum","She can drive.":"chi kan draïv","You mustn’t smoke here.":"iou meu-sent smôk hir","There is some water in the glass.":"zère iz seum wo-teur in zeu glas","Is there a bank near here?":"iz zère eu bank nir hir","There isn’t any milk.":"zère iz-ent è-ni milk","men":"mèn","mice":"maïs","boxes":"bok-siz","Could you help me?":"koud iou hèlp mi",
+"a book":"eu bouk","an apple":"an a-peul","an egg":"an èg","an hour":"an a-ouer","a university":"eu iou-ni-veur-si-ti","The sun is hot.":"zeu seun iz hot","I like music.":"aï laïk miou-zik","We go to school.":"oui gô tou skoul","He plays the guitar.":"hi pléïz zeu gui-tar","I see a cat. The cat is black.":"aï si eu kat. zeu kat iz blak",
+"The book is on the table.":"zeu bouk iz on zeu téï-beul","The cat is under the bed.":"zeu kat iz eun-deur zeu bèd","He lives in Paris.":"hi livz in pa-ris","I am at the station.":"aï am at zeu stéï-cheun","The class starts at 9 o’clock.":"zeu clas starts at naïn eu-clok","My birthday is in May.":"maï beurs-déï iz in méï","We go to the cinema on Saturday.":"oui gô tou zeu si-neu-ma on sa-teur-déï","She is in front of the bank.":"chi iz in freunt ov zeu bank","The bank is between the post office and the school.":"zeu bank iz bi-touine zeu pôst o-fis and zeu skoul","I work from 9 to 5.":"aï weurk from naïn tou faïv","He is next to the park.":"hi iz nèkst tou zeu park","It rains in winter.":"it réïnz in win-teur",
+"My brother is taller than me.":"maï breu-zeur iz to-leur zan mi","This car is more expensive.":"zis car iz mor ik-spèn-siv","He is the tallest in the class.":"hi iz zeu to-lest in zeu clas","It is the most interesting film.":"it iz zeu môst in-treu-sting film","She is as tall as him.":"chi iz az tol az him","My bag is heavier than yours.":"maï bag iz hè-vi-eur zan iors","It is hotter than yesterday.":"it iz ho-teur zan yès-teur-déï","This bag is less expensive.":"zis bag iz lès ik-spèn-siv","better":"bè-teur","worse":"weurs",
+"He sees me.":"hi siz mi","We love them.":"oui leuv zèm","It is my book.":"it iz maï bouk","This bag is hers.":"zis bag iz heurz","This is our house.":"zis iz aouer haous","The dog eats its bone.":"zeu dog its its bôn","Give it to me.":"guiv it tou mi","This pen is yours.":"zis pèn iz iors","She looks at herself.":"chi louks at heur-sèlf","This is Tom and his wife.":"zis iz tom and hiz waïf","He is her friend.":"hi iz heur frènd",
+"Who is it?":"hou iz it","What is this?":"wot iz zis","Where do you live?":"wère dou iou liv","When does he leave?":"wèn deuz hi liv","Why are you crying?":"waï ar iou kraï-ing","How are you?":"hao ar iou","How much is it?":"hao meutch iz it","How old are you?":"hao ôld ar iou","Whose bag is this?":"houz bag iz zis","What day is it?":"wot déï iz it","How many brothers do you have?":"hao mè-ni breu-zeurz dou iou hav","What is your favourite colour?":"wot iz ior féï-veu-rit keu-leur",
+"I have some friends.":"aï hav seum frèndz","I don’t have any friends.":"aï dônt hav è-ni frèndz","Do you have any milk?":"dou iou hav è-ni milk","Would you like some tea?":"woud iou laïk seum ti","There are many people.":"zère ar mè-ni pi-peul","I don’t have much money.":"aï dônt hav meutch meu-ni","How much water?":"hao meutch wo-teur","a little sugar":"eu li-teul chou-gueur","a few friends":"eu fiou frèndz","There is a lot of milk.":"zère iz eu lot ov milk","I have no time.":"aï hav nô taïm",
+"I have already eaten.":"aï hav ol-rè-di i-teun","She has never been to Rome.":"chi haz nè-veur bine tou rôm","I have lived here since 2020.":"aï hav livd hir sins tou-ènti tou-ènti","He has worked here for three years.":"hi haz weurkt hir for sri yirz","Have you ever seen this film?":"hav iou è-veur sine zis film","I have just finished.":"aï hav djeust fi-nicht","I haven’t finished yet.":"aï ha-vent fi-nicht yèt","I saw him yesterday.":"aï so him yès-teur-déï","He has lost his keys.":"hi haz lost hiz kiz",
+"If you heat ice, it melts.":"if iou hit aïs, it mèlts","If it rains, I will stay at home.":"if it réïnz, aï wil stéï at hôm","If I had money, I would buy a car.":"if aï had meu-ni, aï woud baï eu car","If I were you, I would leave.":"if aï weur iou, aï woud liv","If you had studied, you would have passed.":"if iou had steu-did, iou woud hav past","I will come unless it rains.":"aï wil keum eun-lès it réïnz","I would like a coffee, please.":"aï woud laïk eu co-fi, pliz","I wish I had more time.":"aï wich aï had mor taïm","What would you do if you won?":"wot woud iou dou if iou weun",
+"The book is written by a famous author.":"zeu bouk iz ri-teun baï eu féï-meus o-seur","The house was built in 1990.":"zeu haous woz bilt in naïn-tine naïn-ti","The mail will be delivered tomorrow.":"zeu méïl wil bi di-li-veurd teu-mo-rô","These cars are made in Germany.":"ziz cars ar méïd in djeur-meu-ni","My bike has been stolen.":"maï baïk haz bine stô-leun","English is spoken here.":"in-glich iz spô-keun hir","The window is being repaired.":"zeu win-dô iz bi-ing ri-pèrd","They were invited to the party.":"zéï weur in-vaï-tid tou zeu par-ti","The thief was arrested.":"zeu sif woz a-rès-tid",
+"I like swimming.":"aï laïk soui-ming","I decided to leave.":"aï di-saï-did tou liv","He stopped smoking.":"hi stopt smô-king","She stopped to drink.":"chi stopt tou drink","I am tired of waiting.":"aï am taïrd ov wéï-ting","She wants me to come.":"chi wonts mi tou keum","He made me wait.":"hi méïd mi wéït","I forgot to lock the door.":"aï for-got tou lok zeu dor","I remember meeting Tom.":"aï ri-mèm-beur mi-ting tom",
+"You should rest.":"iou choud rèst","She might be late.":"chi maït bi léït","I have to leave early tomorrow.":"aï hav tou liv eur-li teu-mo-rô","You don’t have to come.":"iou dônt hav tou keum","He must be tired.":"hi meust bi taïrd","She can’t be at home.":"chi kant bi at hôm","You should have called me.":"iou choud hav cold mi","Could you open the window?":"koud iou ô-peun zeu win-dô","I used to play football.":"aï youst tou pléï fout-bol",
+"The man who lives here is a doctor.":"zeu man hou livz hir iz eu doc-teur","The book which I read is good.":"zeu bouk wich aï rèd iz goud","The woman whose son is a doctor":"zeu wou-meun houz seun iz eu doc-teur","Although he is tired, he works.":"ol-zô hi iz taïrd, hi weurks","Despite the rain, we went out.":"dis-païte zeu réïn, oui wènt aout","I stayed because it was raining.":"aï stéïd bi-coz it woz réï-ning","Because of the noise, I didn’t sleep.":"bi-coz ov zeu noïz, aï di-dent slip","He is tired; however, he works.":"hi iz taïrd; hao-è-veur, hi weurks","He works in order to succeed.":"hi weurks in or-deur tou seuk-sid",
+"Never have I seen such a view.":"nè-veur hav aï sine seutch eu viou","Hardly had he arrived when it started to rain.":"hard-li had hi a-raïvd wèn it star-tid tou réïn","Only then did I understand.":"ôn-li zèn did aï eun-deur-stand","Not only does he lie, but he also steals.":"not ôn-li deuz hi laï, beut hi ol-sô stilz","Under no circumstances must you leave.":"eun-deur nô seur-keum-stan-siz meust iou liv","Had I known, I would have come.":"had aï nôn, aï woud hav keum","It was Tom who broke the window.":"it woz tom hou brôk zeu win-dô","What I need is rest.":"wot aï nid iz rèst","Rarely do we see such talent.":"rèr-li dou oui si seutch ta-leunt",
+"It is essential that he be on time.":"it iz i-sèn-cheul zat hi bi on taïm","I insist that she leave.":"aï in-sist zat chi liv","I’d rather you didn’t say anything.":"aïd ra-zeur iou di-dent séï è-ni-sing","It’s time we left.":"its taïm oui lèft","He acts as if he knew everything.":"hi akts az if hi niou èv-ri-sing","If only I had known!":"if ôn-li aï had nôn","Whatever happens, I will stay.":"wot-è-veur ha-peunz, aï wil stéï","Wherever you go, I will follow you.":"wèr-è-veur iou gô, aï wil fo-lô iou","The sooner, the better.":"zeu sou-neur, zeu bè-teur",
+"It costs an arm and a leg.":"it kosts an arm and eu lèg","It is raining cats and dogs.":"it iz réï-ning kats and dogz","Break the ice.":"bréïk zi aïs","It’s not my cup of tea.":"its not maï keup ov ti","I’m feeling under the weather.":"aïm fi-ling eun-deur zeu wè-zeur","Once in a blue moon.":"ouans in eu blou moun","Kill two birds with one stone.":"kil tou beurdz wiz ouan stôn","It’s not the end of the world.":"its not zi ènd ov zeu weurld","All’s well that ends well.":"olz wèl zat èndz wèl",
+"Inflation is rising.":"in-fléï-cheun iz raï-zing","He raised the prices.":"hi réïzd zeu praï-siz","an economical solution":"an i-keu-no-mi-keul seu-lou-cheun","The weather affects my mood.":"zeu wè-zeur a-fèkts maï moud","It has a great effect on me.":"it haz eu gréït i-fèkt on mi","I lie on the sofa.":"aï laï on zeu sô-feu","Lay the book on the table.":"léï zeu bouk on zeu téï-beul","Can you lend me a pen?":"kan iou lènd mi eu pèn","Can I borrow your pen?":"kan aï bo-rô ior pèn",
+"He said (that) he would come.":"hi sèd zat hi woud keum","She asked me where I lived.":"chi askt mi wère aï livd","He asked me if I was hungry.":"hi askt mi if aï woz heun-gri","She told me to leave.":"chi tôld mi tou liv","Do you know where the station is?":"dou iou nô wère zeu stéï-cheun iz","I wonder why he left.":"aï weun-deur waï hi lèft","He is said to be rich.":"hi iz sèd tou bi ritch","I had my hair cut.":"aï had maï hèr keut","He admitted lying.":"hi ad-mi-tid laï-ing"
+};
+var ALL = "Tous les paquets A1-A2";
+var ALLB = "Tous les paquets B1-B2";
+var ALLC = "Tous les paquets C1-C2";
+function lvl(k){ return k.indexOf("C1-C2") === 0 ? "C" : (k.indexOf("B1-B2") === 0 ? "B" : "A"); }
+var sel = document.getElementById("deck");
+var card = document.getElementById("card");
+var queue = [], idx = 0, flipped = false, missed = [], hits = 0, total = 0;
+
+function addOpt(v){var o=document.createElement("option");o.value=v;o.textContent=v;sel.appendChild(o);}
+[["A",ALL],["B",ALLB],["C",ALLC]].forEach(function(p){ addOpt(p[1]); Object.keys(DECKS).forEach(function(k){ if(lvl(k) === p[0]) addOpt(k); }); });
+
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function cardsFor(name){
+  var L = name===ALL ? "A" : (name===ALLB ? "B" : (name===ALLC ? "C" : null));
+  if(L){var r=[];Object.keys(DECKS).forEach(function(k){ if(lvl(k) === L) r=r.concat(DECKS[k]);});return r;}
+  return DECKS[name].slice();
+}
+function start(cards){
+  queue = shuffle(cards); idx = 0; flipped = false; missed = []; hits = 0; total = queue.length;
+  document.getElementById("study").classList.remove("hide");
+  document.getElementById("done").classList.add("hide");
+  render();
+}
+function render(){
+  var c = queue[idx];
+  document.getElementById("count").textContent = (idx+1) + " / " + total;
+  document.getElementById("fill").style.width = (idx/total*100) + "%";
+  card.innerHTML = "";
+  var tag = document.createElement("div"); tag.className = "tag";
+  var q = document.createElement("div");
+  if(!flipped){
+    tag.textContent = "Question"; q.className = "q"; q.textContent = c[0];
+    card.appendChild(tag); card.appendChild(q);
+    var h = document.createElement("div"); h.className = "hint"; h.textContent = "Dites la réponse à voix haute, puis retournez la carte.";
+    card.appendChild(h);
+  } else {
+    tag.textContent = c[0]; q.className = "a"; q.textContent = c[1];
+    var n = document.createElement("div"); n.className = "note"; n.textContent = c[2];
+    var p = null;
+    if(PRON[c[1]]){p = document.createElement("div"); p.className = "pron"; p.textContent = "Prononciation : " + PRON[c[1]];}
+    card.appendChild(tag); card.appendChild(q); if(p) card.appendChild(p); card.appendChild(n);
+  }
+  var ar = document.getElementById("audiorow");
+  if(ar) ar.classList.toggle("hide", !flipped);
+  if(!flipped && window.speechSynthesis) speechSynthesis.cancel();
+  document.getElementById("grade").classList.toggle("hide", !flipped);
+  document.getElementById("flip").classList.toggle("hide", flipped);
+}
+function flip(){ if(!flipped){flipped = true; render(); speak(false);} }
+function grade(ok){
+  if(!flipped) return;
+  if(ok) hits++; else missed.push(queue[idx]);
+  idx++; flipped = false;
+  if(idx >= total) finish(); else render();
+}
+function finish(){
+  document.getElementById("study").classList.add("hide");
+  document.getElementById("done").classList.remove("hide");
+  document.getElementById("fill").style.width = "100%";
+  document.getElementById("score").textContent = hits + " / " + total;
+  var box = document.getElementById("misslist"); box.innerHTML = "";
+  var again = document.getElementById("again");
+  if(missed.length){
+    var p = document.createElement("p"); p.textContent = "Cartes à retravailler :"; box.appendChild(p);
+    var ul = document.createElement("ul"); ul.className = "miss";
+    missed.forEach(function(m){var li=document.createElement("li");li.textContent=m[0]+" → "+m[1];ul.appendChild(li);});
+    box.appendChild(ul); again.disabled = false;
+  } else {
+    var p2 = document.createElement("p"); p2.textContent = "Aucune carte ratée. Passez à un autre paquet."; box.appendChild(p2);
+    again.disabled = true;
+  }
+}
+var synth = window.speechSynthesis, voice = null;
+function pickVoice(){
+  if(!synth) return;
+  var vs = synth.getVoices(), i; voice = null;
+  var best = 0;
+  for(i=0;i<vs.length;i++){ if(/^en[-_]US/i.test(vs[i].lang)){ var s = /google/i.test(vs[i].name) ? 3 : (/natural/i.test(vs[i].name) ? 2 : 1); if(s>best){best = s; voice = vs[i];} } }
+  if(!voice){ for(i=0;i<vs.length;i++){ if(/^en/i.test(vs[i].lang)){voice = vs[i]; break;} } }
+}
+function speak(slow){
+  if(!synth || !flipped) return;
+  synth.cancel();
+  var u = new SpeechSynthesisUtterance(queue[idx][1]);
+  u.lang = voice ? voice.lang : "en-US";
+  if(voice) u.voice = voice;
+  u.rate = slow ? 0.6 : 0.9;
+  synth.speak(u);
+}
+if(synth){ pickVoice(); synth.onvoiceschanged = pickVoice;
+  document.getElementById("say").addEventListener("click", function(){speak(false);});
+  document.getElementById("slow").addEventListener("click", function(){speak(true);});
+} else {
+  document.getElementById("audiorow").remove();
+}
+card.addEventListener("click", flip);
+document.getElementById("flip").addEventListener("click", flip);
+document.getElementById("hit").addEventListener("click", function(){grade(true);});
+document.getElementById("miss").addEventListener("click", function(){grade(false);});
+document.getElementById("again").addEventListener("click", function(){start(missed);});
+document.getElementById("restart").addEventListener("click", function(){start(cardsFor(sel.value));});
+sel.addEventListener("change", function(){start(cardsFor(sel.value));});
+document.addEventListener("keydown", function(e){
+  if(e.target===sel) return;
+  if(e.key===" "){e.preventDefault(); flip();}
+  else if(e.key==="1") grade(false);
+  else if(e.key==="2") grade(true);
+  else if(e.key==="3") speak(false);
+});
+start(cardsFor(ALL));
+</script>
+</body>
+</html>
